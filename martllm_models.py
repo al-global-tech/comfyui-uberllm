@@ -1,10 +1,10 @@
 """Model lists for the node dropdowns.
 
-Read once when ComfyUI starts, from UberLLM's public model list (no key needed),
+Read once when ComfyUI starts, from MartLLM's public model list (no key needed),
 with a 4-second limit so a slow network never holds up startup. If it cannot be
 read, the list shipped in models_cache.json is used. Refresh that file with:
 
-    python3 uberllm_models.py --write-cache
+    python3 martllm_models.py --write-cache
 """
 from __future__ import annotations
 
@@ -13,8 +13,9 @@ import os
 import sys
 import urllib.request
 
-PUBLIC_MODELS_URL = os.environ.get(
-    "UBERLLM_MODELS_URL", "https://api.uberllm.dev/api/v1/public/models")
+PUBLIC_MODELS_URL = (
+    os.environ.get("MARTLLM_MODELS_URL") or os.environ.get("UBERLLM_MODELS_URL")
+    or "https://api.martllm.com/api/v1/public/models")
 CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models_cache.json")
 
 # Shown first, in this order; everything else follows alphabetically.
@@ -54,7 +55,7 @@ def group(models: list[dict]) -> dict[str, list[str]]:
 
 
 def fetch(timeout: float = 4) -> list[dict]:
-    req = urllib.request.Request(PUBLIC_MODELS_URL, headers={"User-Agent": "comfyui-uberllm/1.0.0"})
+    req = urllib.request.Request(PUBLIC_MODELS_URL, headers={"User-Agent": "comfyui-martllm/1.0.0"})
     with urllib.request.urlopen(req, timeout=timeout) as r:
         return json.loads(r.read())["models"]
 

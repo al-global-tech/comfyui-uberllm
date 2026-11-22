@@ -1,4 +1,4 @@
-"""Small HTTP client for the UberLLM API (https://uberllm.dev/docs/media).
+"""Small HTTP client for the MartLLM API (https://martllm.com/docs/media).
 
 Standard library only, so the pack adds no dependencies to ComfyUI. Nothing in
 here imports ComfyUI, which keeps it testable on its own.
@@ -12,21 +12,21 @@ import urllib.error
 import urllib.request
 import uuid
 
-BASE_URL = os.environ.get("UBERLLM_BASE_URL", "https://api.uberllm.dev").rstrip("/")
-USER_AGENT = "comfyui-uberllm/1.0.0"
-KEYS_URL = "https://uberllm.dev/dashboard/keys"
-CREDITS_URL = "https://uberllm.dev/dashboard/credits"
+BASE_URL = (os.environ.get("MARTLLM_BASE_URL") or os.environ.get("UBERLLM_BASE_URL") or "https://api.martllm.com").rstrip("/")
+USER_AGENT = "comfyui-martllm/1.0.0"
+KEYS_URL = "https://martllm.com/dashboard/keys"
+CREDITS_URL = "https://martllm.com/dashboard/credits"
 
 
-class UberLLMError(Exception):
+class MartLLMError(Exception):
     """An error with a message a person can act on."""
 
 
 def resolve_key(node_key: str | None) -> str:
-    key = (node_key or "").strip() or os.environ.get("UBERLLM_API_KEY", "").strip()
+    key = (node_key or "").strip() or (os.environ.get("MARTLLM_API_KEY") or os.environ.get("UBERLLM_API_KEY") or "").strip()
     if not key:
-        raise UberLLMError(
-            "No UberLLM API key. Set the UBERLLM_API_KEY environment variable before starting "
+        raise MartLLMError(
+            "No MartLLM API key. Set the MARTLLM_API_KEY environment variable before starting "
             f"ComfyUI (or fill in the node's api_key). Make a key at {KEYS_URL}."
         )
     return key
@@ -40,19 +40,19 @@ def _friendly(status: int, body: bytes) -> str:
     except (ValueError, AttributeError):
         message = body.decode("utf-8", "replace")[:300]
     if status == 401:
-        return f"UberLLM did not accept the API key. Check it, or make a new one at {KEYS_URL}."
+        return f"MartLLM did not accept the API key. Check it, or make a new one at {KEYS_URL}."
     if status == 402 or code == "insufficient_credits":
-        return f"Your UberLLM balance is too low for this. Add credit at {CREDITS_URL}. ({message})"
+        return f"Your MartLLM balance is too low for this. Add credit at {CREDITS_URL}. ({message})"
     if status == 429:
-        return "Too many requests to UberLLM right now. Wait a few seconds and run it again."
+        return "Too many requests to MartLLM right now. Wait a few seconds and run it again."
     if code == "max_cost_too_low":
         return f"This can cost more than your max_cost, so nothing was made or charged. ({message})"
-    return f"UberLLM: {message or 'HTTP ' + str(status)}" + (f" [{code}]" if code else "")
+    return f"MartLLM: {message or 'HTTP ' + str(status)}" + (f" [{code}]" if code else "")
 
 
 def request(method: str, path: str, key: str | None = None, body: dict | None = None,
             headers: dict | None = None, timeout: float = 120) -> tuple[int, dict]:
-    """Send one request; answer (status, json). Non-2xx raises UberLLMError."""
+    """Send one request; answer (status, json). Non-2xx raises MartLLMError."""
     url = path if path.startswith("http") else BASE_URL + path
     data = json.dumps(body).encode() if body is not None else None
     h = {"User-Agent": USER_AGENT, "Accept": "application/json"}
@@ -67,9 +67,9 @@ def request(method: str, path: str, key: str | None = None, body: dict | None = 
             raw = r.read()
             return r.status, (json.loads(raw) if raw else {})
     except urllib.error.HTTPError as e:
-        raise UberLLMError(_friendly(e.code, e.read())) from None
+        raise MartLLMError(_friendly(e.code, e.read())) from None
     except urllib.error.URLError as e:
-        raise UberLLMError(f"Could not reach UberLLM ({e.reason}). Check your internet connection.") from None
+        raise MartLLMError(f"Could not reach MartLLM ({e.reason}). Check your internet connection.") from None
 
 
 def download(url: str, key: str, dest: str, timeout: float = 300) -> str:
@@ -86,7 +86,7 @@ def download(url: str, key: str, dest: str, timeout: float = 300) -> str:
                     break
                 f.write(chunk)
     except urllib.error.HTTPError as e:
-        raise UberLLMError(_friendly(e.code, e.read())) from None
+        raise MartLLMError(_friendly(e.code, e.read())) from None
     os.replace(tmp, dest)
     return dest
 
@@ -112,22 +112,22 @@ def wait_video(key: str, job: dict, on_tick=None, interval: float = 5, timeout: 
             if job.get("status") in TERMINAL:
                 break
             if time.time() - start > timeout:
-                raise UberLLMError(f"The video job {job_id} took longer than {int(timeout // 60)} minutes, "
-                                   "so UberLLM was asked to stop it. See it in https://uberllm.dev/dashboard/activity")
+                raise MartLLMError(f"The video job {job_id} took longer than {int(timeout // 60)} minutes, "
+                                   "so MartLLM was asked to stop it. See it in https://martllm.com/dashboard/activity")
             time.sleep(interval)
             _, job = request("GET", f"/v1/video/generations/{job_id}", key)
     except BaseException:
-        # Interrupted in ComfyUI, timed out, or crashed: ask UberLLM to stop the job. A job the
+        # Interrupted in ComfyUI, timed out, or crashed: ask MartLLM to stop the job. A job the
         # provider has already started may still finish and be billed.
         if job.get("status") not in TERMINAL:
             try:
                 request("DELETE", f"/v1/video/generations/{job_id}", key, timeout=15)
-            except UberLLMError:
+            except MartLLMError:
                 pass
         raise
     if job["status"] != "succeeded":
         err = job.get("error") or {}
-        raise UberLLMError(f"The video was not made ({job['status']}): {err.get('message') or 'no reason given'}. "
+        raise MartLLMError(f"The video was not made ({job['status']}): {err.get('message') or 'no reason given'}. "
                            "A failed, cancelled or expired job costs nothing.")
     return job
 

@@ -4,8 +4,8 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import uberllm_client as ull  # noqa: E402
-import uberllm_models as um  # noqa: E402
+import martllm_client as ull  # noqa: E402
+import martllm_models as um  # noqa: E402
 
 
 def m(id, out, inp, available=True, nsfw=False):
@@ -35,13 +35,23 @@ err = json.dumps({"error": {"code": "insufficient_credits", "message": "needs $0
 assert "balance is too low" in ull._friendly(402, err)
 assert "did not accept the API key" in ull._friendly(401, b"{}")
 assert ull._friendly(400, json.dumps({"error": {"code": "invalid_request", "message": "1 to 16 seconds"}}).encode()) \
-    == "UberLLM: 1 to 16 seconds [invalid_request]"
+    == "MartLLM: 1 to 16 seconds [invalid_request]"
 
+os.environ.pop("MARTLLM_API_KEY", None)
 os.environ.pop("UBERLLM_API_KEY", None)
 try:
     ull.resolve_key("")
     raise AssertionError("missing key not caught")
-except ull.UberLLMError as e:
-    assert "UBERLLM_API_KEY" in str(e)
+except ull.MartLLMError as e:
+    assert "MARTLLM_API_KEY" in str(e)
 assert ull.resolve_key("  ull_abc ") == "ull_abc"
 print("ok")
+
+
+# A key set before the rename (UBERLLM_API_KEY) still works; the new name wins.
+os.environ["UBERLLM_API_KEY"] = "ull_old"
+assert ull.resolve_key("") == "ull_old"
+os.environ["MARTLLM_API_KEY"] = "ull_new"
+assert ull.resolve_key("") == "ull_new"
+os.environ.pop("MARTLLM_API_KEY"); os.environ.pop("UBERLLM_API_KEY")
+print("old key name ok")

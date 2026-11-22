@@ -1,4 +1,4 @@
-"""ComfyUI nodes for UberLLM: text to video, image to video, image and image edit."""
+"""ComfyUI nodes for MartLLM: text to video, image to video, image and image edit."""
 from __future__ import annotations
 
 import base64
@@ -15,8 +15,8 @@ import folder_paths
 import comfy.model_management
 import comfy.utils
 
-from . import uberllm_client as ull
-from .uberllm_models import load as load_models
+from . import martllm_client as ull
+from .martllm_models import load as load_models
 
 try:  # the VIDEO type (ComfyUI 0.3.31+)
     from comfy_api.input_impl import VideoFromFile
@@ -24,13 +24,13 @@ except ImportError:  # pragma: no cover
     VideoFromFile = None
 
 MODELS = load_models()
-CATEGORY = "UberLLM"
-SUBFOLDER = "uberllm"
+CATEGORY = "MartLLM"
+SUBFOLDER = "martllm"
 AUTO = "auto"
 
 KEY_INPUT = ("STRING", {
     "default": "",
-    "tooltip": "Leave empty to use the UBERLLM_API_KEY environment variable (recommended). "
+    "tooltip": "Leave empty to use the MARTLLM_API_KEY environment variable (recommended). "
                "A key typed here is saved inside the workflow file and the files it makes.",
 })
 MAX_COST_INPUT = ("FLOAT", {
@@ -84,7 +84,7 @@ def _run_video(payload: dict, api_key: str):
     bar = comfy.utils.ProgressBar(100)  # before submit: nothing after submit may fail before polling starts
     job = ull.submit_video(key, payload)
     estimated = job.get("estimated_cost_usd")
-    print(f"[UberLLM] video job {job['id']} started on {job.get('model')}; "
+    print(f"[MartLLM] video job {job['id']} started on {job.get('model')}; "
           f"listed price ${estimated}, most it can cost ${job.get('max_cost_usd')}")
 
     def tick(j, elapsed):
@@ -97,11 +97,11 @@ def _run_video(payload: dict, api_key: str):
     job = ull.wait_video(key, job, on_tick=tick)
     out_dir = os.path.join(folder_paths.get_output_directory(), SUBFOLDER)
     os.makedirs(out_dir, exist_ok=True)
-    filename = f"uberllm_{time.strftime('%Y%m%d-%H%M%S')}_{job['id'][:8]}.mp4"
+    filename = f"martllm_{time.strftime('%Y%m%d-%H%M%S')}_{job['id'][:8]}.mp4"
     path = ull.download(job["results"][0]["url"], key, os.path.join(out_dir, filename))
     bar.update_absolute(100)
     cost, exact = ull.final_cost(key, job, estimated)
-    print(f"[UberLLM] video saved to {path}; cost ${cost}" + ("" if exact else " (listed price; final charge not in yet)"))
+    print(f"[MartLLM] video saved to {path}; cost ${cost}" + ("" if exact else " (listed price; final charge not in yet)"))
     video = VideoFromFile(path) if VideoFromFile else None
     return {
         "ui": {"images": [{"filename": filename, "subfolder": SUBFOLDER, "type": "output"}], "animated": (True,)},
@@ -127,8 +127,8 @@ def _video_options():
     }
 
 
-class UberLLMTextToVideo:
-    DESCRIPTION = "Makes a video from a prompt with Veo, Kling, Seedance and more, on your UberLLM key."
+class MartLLMTextToVideo:
+    DESCRIPTION = "Makes a video from a prompt with Veo, Kling, Seedance and more, on your MartLLM key."
     CATEGORY = CATEGORY
     RETURN_TYPES = VIDEO_OUTPUTS
     RETURN_NAMES = VIDEO_OUTPUT_NAMES
@@ -154,8 +154,8 @@ class UberLLMTextToVideo:
         return _run_video(payload, api_key)
 
 
-class UberLLMImageToVideo:
-    DESCRIPTION = "Makes a video that starts from a picture (or from reference pictures), on your UberLLM key."
+class MartLLMImageToVideo:
+    DESCRIPTION = "Makes a video that starts from a picture (or from reference pictures), on your MartLLM key."
     CATEGORY = CATEGORY
     RETURN_TYPES = VIDEO_OUTPUTS
     RETURN_NAMES = VIDEO_OUTPUT_NAMES
@@ -209,14 +209,14 @@ def _run_image(path: str, payload: dict, api_key: str):
             continue
         tensors.append(_to_tensor(raw))
     if not tensors:
-        raise ull.UberLLMError("UberLLM answered without a picture. Nothing was charged for an empty answer.")
+        raise ull.MartLLMError("MartLLM answered without a picture. Nothing was charged for an empty answer.")
     # A batch needs one size; pictures of another size are fitted to the first.
     h, w = tensors[0].shape[1:3]
     tensors = [t if t.shape[1:3] == (h, w) else
                torch.nn.functional.interpolate(t.movedim(-1, 1), size=(h, w), mode="bilinear").movedim(1, -1)
                for t in tensors]
     cost = (res.get("usage") or {}).get("cost_usd")
-    print(f"[UberLLM] {len(tensors)} picture(s) from {payload['model']}; cost ${cost}")
+    print(f"[MartLLM] {len(tensors)} picture(s) from {payload['model']}; cost ${cost}")
     return (torch.cat(tensors, 0), float(cost or 0.0))
 
 
@@ -227,8 +227,8 @@ def _fetch_bytes(url: str, key: str) -> bytes:
             return f.read()
 
 
-class UberLLMImage:
-    DESCRIPTION = "Makes pictures from a prompt (Flux, Seedream, Nano Banana and more) on your UberLLM key."
+class MartLLMImage:
+    DESCRIPTION = "Makes pictures from a prompt (Flux, Seedream, Nano Banana and more) on your MartLLM key."
     CATEGORY = CATEGORY
     RETURN_TYPES = ("IMAGE", "FLOAT")
     RETURN_NAMES = ("image", "cost_usd")
@@ -256,8 +256,8 @@ class UberLLMImage:
         return _run_image("/v1/images/generations", payload, api_key)
 
 
-class UberLLMImageEdit:
-    DESCRIPTION = "Changes a picture from a prompt (Nano Banana, Flux, Seedream edit models) on your UberLLM key."
+class MartLLMImageEdit:
+    DESCRIPTION = "Changes a picture from a prompt (Nano Banana, Flux, Seedream edit models) on your MartLLM key."
     CATEGORY = CATEGORY
     RETURN_TYPES = ("IMAGE", "FLOAT")
     RETURN_NAMES = ("image", "cost_usd")
@@ -289,15 +289,17 @@ class UberLLMImageEdit:
         return _run_image("/v1/images/edits", payload, api_key)
 
 
+# Node ids keep their names from before the rename (MartLLM was UberLLM), so
+# saved workflows keep loading. Only the names shown in ComfyUI changed.
 NODE_CLASS_MAPPINGS = {
-    "UberLLMTextToVideo": UberLLMTextToVideo,
-    "UberLLMImageToVideo": UberLLMImageToVideo,
-    "UberLLMImage": UberLLMImage,
-    "UberLLMImageEdit": UberLLMImageEdit,
+    "UberLLMTextToVideo": MartLLMTextToVideo,
+    "UberLLMImageToVideo": MartLLMImageToVideo,
+    "UberLLMImage": MartLLMImage,
+    "UberLLMImageEdit": MartLLMImageEdit,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
-    "UberLLMTextToVideo": "UberLLM Text to Video",
-    "UberLLMImageToVideo": "UberLLM Image to Video",
-    "UberLLMImage": "UberLLM Image",
-    "UberLLMImageEdit": "UberLLM Image Edit",
+    "UberLLMTextToVideo": "MartLLM Text to Video",
+    "UberLLMImageToVideo": "MartLLM Image to Video",
+    "UberLLMImage": "MartLLM Image",
+    "UberLLMImageEdit": "MartLLM Image Edit",
 }
