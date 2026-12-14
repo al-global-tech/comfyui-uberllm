@@ -6,12 +6,12 @@
    "id": 1,
    "type": "UberLLMImage",
    "pos": [
-    40,
+    60,
     60
    ],
    "size": [
-    400,
-    300
+    420,
+    380
    ],
    "flags": {},
    "order": 0,
@@ -24,8 +24,7 @@
      "links": [
       1,
       2
-     ],
-     "slot_index": 0
+     ]
     },
     {
      "name": "cost_usd",
@@ -38,22 +37,26 @@
    },
    "widgets_values": [
     "venice/z-image-turbo",
-    "A glass bottle of cold brew coffee on a wet stone counter, morning light, product photo",
+    "A ceramic mug of coffee on a wooden desk by a window, soft morning light, product photo",
     "1024x768",
     1,
     0.05,
-    ""
-   ]
+    0,
+    "randomize",
+    "auto",
+    "auto"
+   ],
+   "title": "1. Make the first frame"
   },
   {
    "id": 2,
    "type": "PreviewImage",
    "pos": [
-    480,
+    520,
     60
    ],
    "size": [
-    320,
+    360,
     300
    ],
    "flags": {},
@@ -76,12 +79,12 @@
    "id": 3,
    "type": "UberLLMImageToVideo",
    "pos": [
-    40,
+    520,
     420
    ],
    "size": [
     420,
-    440
+    480
    ],
    "flags": {},
    "order": 2,
@@ -95,8 +98,7 @@
     {
      "name": "end_image",
      "type": "IMAGE",
-     "link": null,
-     "shape": 7
+     "link": null
     }
    ],
    "outputs": [
@@ -125,15 +127,18 @@
     "Node name for S&R": "UberLLMImageToVideo"
    },
    "widgets_values": [
-    "fal-ai/kling-video/v3/standard/image-to-video",
-    "Slow push-in, condensation drips down the bottle, steam rises from a cup behind it",
-    3,
+    "minimax/hailuo-02-standard-image-to-video",
+    "Steam rises from the mug as the camera slowly pushes in",
+    6,
     "auto",
     "auto",
-    "off",
+    "auto",
     0.5,
-    ""
-   ]
+    0,
+    "randomize",
+    "auto"
+   ],
+   "title": "2. Turn it into a video"
   }
  ],
  "links": [

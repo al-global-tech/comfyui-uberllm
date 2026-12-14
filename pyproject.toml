@@ -1,7 +1,7 @@
 [project]
 name = "comfyui-martllm"
-version = "1.0.1"
-description = "Make videos (Veo 3.1, Kling, Seedance, Wan, Hailuo, Vidu) and images (Flux, Seedream, Nano Banana) in ComfyUI with your own MartLLM API key. Pay per use from prepaid credit that does not expire."
+version = "1.2.0"
+description = "Make images (Flux, Seedream, Nano Banana) and videos (Veo, Kling, Seedance, Wan, Hailuo, Vidu) in ComfyUI with your own MartLLM API key, and change videos you give it (edit, extend, motion control, lip sync, upscale, reference video to video). The model list is read live, the price is shown before you run, and the key never goes into a workflow."
 license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.9"
@@ -9,7 +9,7 @@ dependencies = []
 classifiers = [
     "Operating System :: OS Independent",
 ]
-keywords = ["comfyui", "video", "veo", "kling", "seedance", "text-to-video", "image-to-video", "api"]
+keywords = ["comfyui", "api", "video", "image", "text-to-video", "image-to-video", "video-to-video", "lip-sync", "upscale", "veo", "kling", "seedance"]
 
 [project.urls]
 Repository = "https://github.com/al-global-tech/comfyui-uberllm"
@@ -17,8 +17,8 @@ Documentation = "https://martllm.com/docs/media"
 "Bug Tracker" = "https://github.com/al-global-tech/comfyui-uberllm/issues"
 
 [tool.comfy]
-# The publisher must be created on https://registry.comfy.org before the first publish (see README, Publishing).
+# The publisher must exist on https://registry.comfy.org before the first publish (see README, Publishing).
 PublisherId = "martllm"
-DisplayName = "MartLLM: video and image models"
+DisplayName = "MartLLM: image and video models"
 Icon = "https://martllm.com/apple-icon"
 requires-comfyui = ">=0.3.31"
