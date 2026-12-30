@@ -141,6 +141,9 @@ API details: [martllm.com/docs/media](https://martllm.com/docs/media).
 - Node ids `UberLLMImage`, `UberLLMImageEdit`, `UberLLMTextToVideo` and `UberLLMImageToVideo` are kept
   from before the rename so saved workflows keep loading. `MartLLMPrice` is new in 1.1.0,
   `MartLLMVideoToVideo` in 1.2.0.
+- 1.2.1: a video given as text (some nodes and API prompts pass a file name) is read only from
+  ComfyUI's input folder. A web address, an absolute path or a path that leaves the folder is refused
+  before anything is uploaded or charged; connect a **Load Video** node for any other video.
 - 1.2.0 made **Image to Video**'s `image` optional (a reference-to-video model can follow videos alone)
   and added only optional inputs at the end, so workflows saved with 1.1 load with their links and
   settings as they were.
