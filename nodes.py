@@ -111,12 +111,32 @@ def _batch(tensors: list):
 
 # ---------------------------------------------------------------- videos and recordings in
 
+def _input_video_path(name: str) -> str:
+    """A video given as text, as a file in ComfyUI's input folder. A web address, an absolute path or a
+    path that leaves the input folder (../, a link out of it) is refused, so a prompt can't make the
+    server read another file on this machine or fetch an address and get the result back."""
+    refuse = ull.MartLLMError("A video given as text must be the name of a file in ComfyUI's input folder. "
+                              "Load it with a Load Video node instead. Nothing was charged.")
+    name = name.strip()
+    if not name or "://" in name or name.startswith(("\\\\", "//")) or os.path.isabs(name):
+        raise refuse
+    root = os.path.realpath(folder_paths.get_input_directory())
+    path = os.path.realpath(os.path.join(root, name))
+    try:
+        inside = os.path.commonpath([root, path]) == root
+    except ValueError:  # another drive on Windows
+        inside = False
+    if not inside or not os.path.isfile(path):
+        raise refuse
+    return path
+
+
 def _video_file(video) -> bytes:
     """A ComfyUI VIDEO (a loaded file, or frames made in the workflow) as MP4 bytes. A file that is
     already MP4 or MOV is copied into an MP4 box as it is; anything else (WebM, frames) is encoded."""
-    if isinstance(video, str):  # some nodes pass a file path
+    if isinstance(video, str):  # some nodes, and API prompts, pass a file name as text
         from comfy_api.input_impl import VideoFromFile as _FromFile  # noqa: N813 (ComfyUI's own class)
-        video = _FromFile(video)
+        video = _FromFile(_input_video_path(video))
     if not hasattr(video, "save_to"):
         raise ull.MartLLMError("The video input is not a video. Connect a Load Video node, or any node "
                                "whose output is VIDEO.")

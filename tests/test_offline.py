@@ -200,7 +200,9 @@ stub("torch")
 stub("numpy")
 stub("PIL", Image=types.SimpleNamespace(LANCZOS=1))
 stub("PIL.Image")
-stub("folder_paths", get_output_directory=lambda: TMP)
+INPUT = os.path.join(TMP, "input")
+os.makedirs(INPUT)
+stub("folder_paths", get_output_directory=lambda: TMP, get_input_directory=lambda: INPUT)
 stub("comfy", model_management=stub("comfy.model_management",
                                     throw_exception_if_processing_interrupted=throw_if_interrupted),
      utils=stub("comfy.utils", ProgressBar=Bar))
@@ -571,5 +573,24 @@ if real_np is not None:  # ComfyUI's python has numpy: the node's own conversion
             "The recording is empty")
     print("ok: recording to WAV with numpy")
 refused(lambda: real_recording(None), "not a recording")
+# A video given as text: only a file in ComfyUI's input folder. A web address, an absolute path, a path
+# out of the folder or a link out of it is refused before any upload (a prompt can't read the host's files).
+with open(os.path.join(INPUT, "clip.mp4"), "wb") as f:
+    f.write(b"clip")
+os.makedirs(os.path.join(INPUT, "sub"))
+with open(os.path.join(INPUT, "sub", "b.mov"), "wb") as f:
+    f.write(b"clip")
+assert nodes._input_video_path("clip.mp4") == os.path.realpath(os.path.join(INPUT, "clip.mp4"))
+assert nodes._input_video_path(" sub/b.mov ") == os.path.realpath(os.path.join(INPUT, "sub", "b.mov"))
+with open(os.path.join(TMP, "secret.mp4"), "wb") as f:
+    f.write(b"secret")
+os.symlink(os.path.join(TMP, "secret.mp4"), os.path.join(INPUT, "link.mp4"))
+before = len(uploads)
+for bad in ["https://169.254.169.254/latest/meta-data", "file:///etc/passwd", "//host/share/a.mp4",
+            os.path.join(TMP, "secret.mp4"), "../secret.mp4", "sub/../../secret.mp4", "link.mp4",
+            "missing.mp4", "sub", "", "   "]:
+    refused(lambda: nodes._video_file(bad), "ComfyUI's input folder", "Nothing was charged")
+    refused(lambda: V2V().run(video=bad, model="a/upscale", prompt=""), "ComfyUI's input folder")
+assert len(uploads) == before
 print("ok: nodes, live model list, key, request bodies, pictures, video jobs, cancel, price, examples, "
-      "videos and recordings in")
+      "videos and recordings in, text videos kept to the input folder")

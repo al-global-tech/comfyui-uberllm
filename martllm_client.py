@@ -23,7 +23,7 @@ import urllib.request
 import uuid
 import wave
 
-VERSION = "1.2.0"
+VERSION = "1.2.1"
 BASE_URL = (os.environ.get("MARTLLM_BASE_URL") or os.environ.get("UBERLLM_BASE_URL") or "https://api.martllm.com").rstrip("/")
 USER_AGENT = "comfyui-martllm/" + VERSION
 KEYS_URL = "https://martllm.com/dashboard/keys"

@@ -1,6 +1,6 @@
 [project]
 name = "comfyui-martllm"
-version = "1.2.0"
+version = "1.2.1"
 description = "Make images (Flux, Seedream, Nano Banana) and videos (Veo, Kling, Seedance, Wan, Hailuo, Vidu) in ComfyUI with your own MartLLM API key, and change videos you give it (edit, extend, motion control, lip sync, upscale, reference video to video). The model list is read live, the price is shown before you run, and the key never goes into a workflow."
 license = { file = "LICENSE" }
 readme = "README.md"
